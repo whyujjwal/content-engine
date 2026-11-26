@@ -1,31 +1,48 @@
 # content-engine
 
-One video content engine for every brand. Brands, inspirations and playbooks are plain files in `library/`; templates are Remotion compositions that read whatever brand they are given; sound comes from the shared [media-studio](../media-studio) toolkit (SFX Kit, earshot, Kokoro, ACE-Step). Any Claude session drives it through the `content-engine` MCP server.
+A brand-independent video content engine you drive from Claude. Brands, inspirations and playbooks are plain files; templates are [Remotion](https://remotion.dev) compositions that restyle themselves from whatever brand pack they are given; sound, voice, music and lip-sync come from the companion toolkit [media-studio](https://github.com/whyujjwal/media-studio). Claude Code uses it through a plugin: an MCP server, a skill and `/content-engine:*` slash commands.
 
 ```text
-library/
-  brands/<id>/        brand.json (colours, fonts, logo, voice, sound, items) + assets/ + notes.md
-  inspirations/<id>/  inspiration.json (what to take, what to avoid) + files
-  playbooks/<id>.md   know-how with "when to use" front matter
-  media/openverse/    downloaded stock + licence sidecars
-src/                  Remotion: brand provider, shared kit, templates
-engine/               templates registry, brands, library, content store, renderer, Openverse, MCP server, CLI
-GUIDE.md              what to use where (served to Claude by the `guide` tool)
-data/content.json     content items (git-ignored)
-output/<brand>/<id>/  rendered MP4s + credits.txt (git-ignored)
+you: /content-engine:make acme-coffee "3 pm slump reel, vertical + 4:5"
+claude: reads the brand, its playbooks and inspirations → writes copy in the brand voice →
+        previews frames → renders MP4s with sound → output/acme-coffee/<id>/vertical.mp4
 ```
 
-## Install (one command)
+## What you get
+
+- **Brand packs**: colours, fonts (Google Fonts or your files), logo, voice (tone, do/don't, example lines), sound (SFX intensity, end-card sting, music bed, narrator voice) and items (products/features with images). Add one with `/content-engine:brand`.
+- **Templates**: `hook`, `spotlight`, `steps`, `stat`, `quote`, each in `vertical` 9:16, `portrait` 4:5, `square` and `landscape` 16:9. Each ends on the brand's end card, places [SFX Kit](https://github.com/wyzowl/sfx-kit) sounds on its cue points, mixes the music bed and an optional voiceover, and is normalised to −14 LUFS.
+- **An open library**: inspirations (references with what to take and what to avoid) and playbooks (know-how with a "when to use" line) that every future session reads.
+- **Media sources**: [Openverse](https://openverse.org) search and download with licence sidecars and automatic credits; [earshot](https://github.com/Leonxlnx/earshot) sound effects from words; Kokoro voiceovers; ACE-Step music; MuseTalk lip-sync to re-voice a presenter clip.
+- **GUIDE.md**: the routing table Claude reads first (what to use where).
+
+## Requirements
+
+- macOS on Apple silicon (tested on an M1 Max), Node 22+, ffmpeg (`brew install ffmpeg`), git.
+- [Claude Code](https://claude.com/claude-code) for the plugin (the CLI works without it).
+- Optional, for sound, voice, music and lip-sync: [media-studio](https://github.com/whyujjwal/media-studio) cloned to `~/Developer/media-studio`, with the tools you want installed (`bin/ms install <id>`). Without it, videos render silent and the audio tools report that it is missing.
+
+## Install
 
 ```bash
+git clone https://github.com/whyujjwal/content-engine ~/Developer/content-engine
 cd ~/Developer/content-engine && npm run setup
 ```
 
-That installs the dependencies and the renderer's browser, adds this repo as a local plugin marketplace, installs the **content-engine** plugin for every Claude session (MCP server + skill + slash commands), and runs the doctor. On another Mac: clone this repo (and media-studio for sound), then the same command. `npm run doctor` checks everything any time.
+`npm run setup` installs the dependencies and the renderer's headless browser, adds the repo as a local plugin marketplace, installs the **content-engine** plugin for every Claude Code session, and runs `npm run doctor`. Restart open Claude sessions once afterwards. Somewhere other than `~/Developer/content-engine`? Set `CONTENT_ENGINE_HOME` to its path before starting Claude.
+
+## Your own brands, kept private
+
+The repo ships a starter library (`library/`: the fictional **Acme Coffee** brand and two playbooks). Keep real brands in your own folder, ideally a private git repo, and point the engine at it:
+
+```bash
+cp -R library ~/my-content-library            # start from the starter library
+echo "CONTENT_ENGINE_LIBRARY=~/my-content-library" >> .env.local
+```
+
+`.env.local` is git-ignored. It can also hold `MEDIA_STUDIO_ROOT` (if media-studio lives elsewhere) and `OPENVERSE_CLIENT_ID` / `OPENVERSE_CLIENT_SECRET` (optional API credentials for higher Openverse limits).
 
 ## Use it from Claude
-
-Slash commands (restart open sessions once after setup):
 
 | Command | Does |
 | --- | --- |
@@ -37,26 +54,42 @@ Slash commands (restart open sessions once after setup):
 | `/content-engine:library [brand]` | What is in the library and recent renders |
 | `/content-engine:doctor` | Setup check with fixes |
 
-Or just ask in plain words; the skill routes it. The plugin is a thin layer in `plugin/`: it starts the engine from `$CONTENT_ENGINE_HOME` (default `~/Developer/content-engine`), so brands and renders always live in one place.
+Or ask in plain words; the skill routes it.
 
 ## Use it from the terminal
 
 ```bash
 node engine/cli.mjs brands
 node engine/cli.mjs templates
-node engine/cli.mjs create retro64 hook '{"hook":"Quiz tomorrow? *Maggi* tonight."}' --formats vertical,portrait
+node engine/cli.mjs create acme-coffee hook '{"hook":"Your 3 pm meeting called. It wants a *cortado*."}' --formats vertical,portrait
 node engine/cli.mjs preview <id> --at 1.5
 node engine/cli.mjs render <id>
 npm run studio        # Remotion Studio with every template and a demo brand
-npm test              # MCP end-to-end test
+npm run doctor        # setup check
+npm test              # MCP end-to-end test (uses the starter library)
 ```
 
-## Templates
+## Layout
 
-`hook`, `spotlight`, `steps`, `stat`, `quote`, in `vertical` (9:16), `portrait` (4:5), `square` and `landscape` (16:9). Every one ends on the brand's end card, places SFX Kit sounds at its cue points (brand `sound.sfx`), mixes the brand music bed and an optional Kokoro voiceover, and is normalised to −14 LUFS. Adding a template: see GUIDE.md §6.
+```text
+library/              starter library (or yours, via CONTENT_ENGINE_LIBRARY)
+  brands/<id>/        brand.json + assets/ + notes.md
+  inspirations/<id>/  inspiration.json + files
+  playbooks/<id>.md   know-how with "when to use" front matter
+  media/<source>/     downloaded stock + licence sidecars
+src/                  Remotion: brand provider, shared kit, templates
+engine/               template registry, brands, library, content store, renderer, media sources, MCP server, CLI, doctor
+plugin/               the Claude Code plugin (MCP launcher, skill, slash commands)
+GUIDE.md              what to use where (served to Claude by the `guide` tool)
+data/, output/, .work/  content items, renders, scratch (git-ignored)
+```
 
-## Notes
+Adding a template, a cue sound or a media source: GUIDE.md section 6.
 
-- Openverse works anonymously (free). On the campus network a Fortinet firewall intercepts openverse.org (self-signed certificate / block page), so connect the VPN first. Optional free API credentials (https://api.openverse.org/v1/#tag/auth) raise rate limits: put `OPENVERSE_CLIENT_ID` / `OPENVERSE_CLIENT_SECRET` in `.env.local`.
-- Remotion is free for individuals and companies of up to three people; larger companies need a Remotion company licence.
-- Nothing here publishes anywhere; posting is a separate, manual step.
+## Licences and responsible use
+
+- This repository's code is licensed under [Apache-2.0](LICENSE). The demo brand and playbooks are part of it.
+- **Remotion** has its own licence: free for individuals and companies of up to three people; larger companies need a [Remotion company licence](https://www.remotion.dev/license).
+- Tools and models installed through media-studio keep their own licences (each recorded in media-studio's `docs/licenses/`). Openverse media carries its creator's licence; the engine writes the required attribution to each render's `credits.txt`.
+- Lip-sync and voice tools must only be used with people who have consented, or avatars you hold the rights to. Label AI-generated people where you post.
+- Nothing here publishes anywhere; posting is your step.

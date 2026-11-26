@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { MS, MEDIA, WORK, ROOT, writeJson, slugify } from './util.mjs';
+import { MS, MEDIA, WORK, writeJson, slugify, setting } from './util.mjs';
 
 const run = promisify(execFile);
 
@@ -57,14 +57,8 @@ const UA = { 'User-Agent': 'content-engine/0.1 (local tool)' };
 //   OPENVERSE_CLIENT_ID=... and OPENVERSE_CLIENT_SECRET=...
 // in the environment or in <repo>/.env.local (git-ignored).
 function credentials() {
-  let { OPENVERSE_CLIENT_ID: id, OPENVERSE_CLIENT_SECRET: secret } = process.env;
-  const envFile = path.join(ROOT, '.env.local');
-  if ((!id || !secret) && fs.existsSync(envFile)) {
-    for (const line of fs.readFileSync(envFile, 'utf8').split('\n')) {
-      const m = /^\s*(OPENVERSE_CLIENT_ID|OPENVERSE_CLIENT_SECRET)\s*=\s*(.+?)\s*$/.exec(line);
-      if (m) { if (m[1].endsWith('ID')) id ??= m[2]; else secret ??= m[2]; }
-    }
-  }
+  const id = setting('OPENVERSE_CLIENT_ID');
+  const secret = setting('OPENVERSE_CLIENT_SECRET');
   return id && secret ? { id, secret } : null;
 }
 
@@ -86,12 +80,12 @@ async function ovFetch(url) {
   let r;
   try { r = await fetch(url, { headers: await ovHeaders() }); } catch (e) {
     const cause = String(e?.cause?.code ?? e?.cause?.message ?? e.message);
-    throw new Error(`could not reach Openverse (${cause}). On the campus network a Fortinet firewall intercepts openverse.org; connect the VPN and retry.`);
+    throw new Error(`could not reach Openverse (${cause}). If a network firewall intercepts openverse.org (a self-signed certificate), use another network or a VPN.`);
   }
   if (r.ok) return r;
   const body = await r.text();
   if (r.status === 403 && /Just a moment|cf-chl|challenge/i.test(body)) {
-    throw new Error('Openverse answered with a bot-check/block page, so access is filtered on this network (the campus Fortinet firewall did this; connect the VPN). '
+    throw new Error('Openverse answered with a bot-check/block page, so access is filtered on this network (a firewall or proxy; try another network or a VPN). '
       + (credentials() ? 'The configured credentials did not get past it either; try again later or from another network.'
         : 'Register API credentials (https://api.openverse.org/v1/#tag/auth) and set OPENVERSE_CLIENT_ID / OPENVERSE_CLIENT_SECRET in .env.local, or search openverse.org in a browser and add_brand_asset the file with its licence noted.'));
   }

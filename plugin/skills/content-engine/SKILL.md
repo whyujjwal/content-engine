@@ -1,6 +1,6 @@
 ---
 name: content-engine
-description: Use for any brand content or social video work for any brand (Retro64, AxoAI or a new one) - reels, shorts, posts, a week of content, product/feature spotlights, stats, testimonials - and for adding or editing brands, saving inspirations or references, and saving playbooks/know-how about content. The central, brand-independent content engine at /Users/ujjwalraj/Developer/content-engine, driven through the content-engine MCP tools.
+description: Use for any brand content or social video work for any brand - reels, shorts, posts, a week of content, product/feature spotlights, stats, testimonials - and for adding or editing brands, saving inspirations or references, and saving playbooks/know-how about content. The central, brand-independent content engine (at $CONTENT_ENGINE_HOME, default ~/Developer/content-engine), driven through the content-engine MCP tools.
 ---
 
 # content-engine
@@ -10,7 +10,7 @@ The one place brand video content is made. Brands are packs (colours, fonts, log
 ## Start here
 
 1. Call the MCP tool `guide` (server `content-engine`) once per session. It is the routing table: template vs bespoke HyperFrames film, which sound source, Openverse, how to add things, plus a live snapshot of brands, templates, playbooks and inspirations.
-2. If the MCP tools are not available in this session, the same functions are on the CLI: `node /Users/ujjwalraj/Developer/content-engine/engine/cli.mjs <command>` (no args prints usage), and the guide is `/Users/ujjwalraj/Developer/content-engine/GUIDE.md`.
+2. If the MCP tools are not available in this session, the same functions are on the CLI: `node "${CONTENT_ENGINE_HOME:-$HOME/Developer/content-engine}/engine/cli.mjs" <command>` (no args prints usage), and the guide is `GUIDE.md` in that folder.
 
 ## The loop
 

@@ -46,11 +46,15 @@ export const Kinetic: React.FC<{ text: string; start: number; size: number; colo
   const fs = fitSize(text, size, fit) * u;
   return (
     <div style={{ fontFamily: font === 'display' ? display : body, fontSize: fs, fontWeight: weight, lineHeight: 1.05, letterSpacing: '-0.02em', color: color ?? brand.colors.text, textAlign: align, display: 'flex', flexWrap: 'wrap', justifyContent: align === 'center' ? 'center' : 'flex-start', gap: `0 ${fs * 0.26}px` }}>
-      {text.replace(/\*/g, ' * ').split(/\s+/).filter(Boolean).reduce<{ w: string; hi: boolean }[]>((acc, w) => {
-        if (w === '*') { (acc as any).hi = !(acc as any).hi; return acc; }
-        acc.push({ w, hi: !!(acc as any).hi });
+      {text.split(/\s+/).filter(Boolean).reduce<{ out: { w: string; hi: boolean }[]; on: boolean }>((acc, tok) => {
+        // *word* highlights; the marker may sit inside punctuation: "*cortado*." or "(*now*)"
+        const opens = /^[^\w*]*\*/.test(tok);
+        const closes = /\*[^\w*]*$/.test(tok);
+        const hi = acc.on || opens;
+        acc.out.push({ w: tok.replace(/\*/g, ''), hi });
+        acc.on = hi && !closes;
         return acc;
-      }, []).map(({ w, hi }, i) => {
+      }, { out: [], on: false }).out.map(({ w, hi }, i) => {
         const s = spring({ frame: frame - (start + i * per) * fps, fps, config: { damping: 16, stiffness: 160 } });
         const hiStyle = hi ? (brand.gradient ? { background: brand.gradient, WebkitBackgroundClip: 'text', color: 'transparent' } : { color: brand.colors.primary }) : {};
         return <span key={i} style={{ display: 'inline-block', opacity: s, transform: `translateY(${(1 - s) * fs * 0.45}px) scale(${0.92 + 0.08 * s})`, ...hiStyle }}>{w}</span>;

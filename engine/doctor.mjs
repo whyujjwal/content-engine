@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { ROOT, MS, SFX_KIT, MEDIA_STUDIO } from './util.mjs';
+import { ROOT, MS, SFX_KIT, MEDIA_STUDIO, LIBRARY } from './util.mjs';
 import { listBrands } from './brands.mjs';
 import { listPlaybooks, listInspirations } from './library.mjs';
 
@@ -13,11 +13,11 @@ async function openverseCheck() {
     const r = await fetch('https://api.openverse.org/v1/images/?q=test&page_size=1', { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'content-engine/0.2 (doctor)' } });
     if (r.ok) return ['ok', 'reachable'];
     const body = await r.text();
-    if (r.status === 403) return ['warn', /Just a moment|challenge/i.test(body) ? 'answered with a bot-check/block page' : '403 forbidden', 'Connect the VPN (the campus Fortinet firewall filters openverse.org), or add API credentials to .env.local'];
+    if (r.status === 403) return ['warn', /Just a moment|challenge/i.test(body) ? 'answered with a bot-check/block page' : '403 forbidden', 'A firewall or proxy filters openverse.org: try another network or a VPN, or add API credentials to .env.local'];
     return ['warn', `HTTP ${r.status}`, 'Try again later'];
   } catch (e) {
     const code = String(e?.cause?.code ?? e?.name ?? e.message);
-    if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(code)) return ['warn', `TLS intercepted (${code})`, 'A network firewall is intercepting openverse.org: connect the VPN'];
+    if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(code)) return ['warn', `TLS intercepted (${code})`, 'A network firewall is intercepting openverse.org: use another network or a VPN'];
     return ['warn', `unreachable (${code})`, 'Check the internet connection or VPN'];
   }
 }
@@ -42,7 +42,7 @@ export async function runDoctor() {
     add('ace-step music', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'music', 'bin', 'python')) ? 'ok' : 'warn', 'make_music (heavy)', 'Install per media-studio manifest (id ace-step)');
   }
   const brands = listBrands();
-  add('library', brands.length ? 'ok' : 'warn', `${brands.length} brands, ${listPlaybooks().length} playbooks, ${listInspirations().length} inspirations`, brands.length ? undefined : 'Add a brand (/content-engine:brand)');
+  add('library', brands.length ? 'ok' : 'warn', `${LIBRARY}: ${brands.length} brands, ${listPlaybooks().length} playbooks, ${listInspirations().length} inspirations`, brands.length ? undefined : 'Add a brand (/content-engine:brand)');
   const [s, d, f] = await openverseCheck();
   add('openverse', s, d, f);
   return out;

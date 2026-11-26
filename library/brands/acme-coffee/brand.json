@@ -1,0 +1,78 @@
+{
+  "id": "acme-coffee",
+  "name": "Acme Coffee",
+  "tagline": "Small batch. Big mornings.",
+  "description": "A fictional neighbourhood coffee roaster used as the starter brand. Replace it with your own (/content-engine:brand).",
+  "website": "example.com",
+  "colors": {
+    "background": "#F7F1E8",
+    "surface": "#FFFFFF",
+    "text": "#2A1E17",
+    "muted": "#7A6A5E",
+    "primary": "#B5532E",
+    "onPrimary": "#FFF8F0",
+    "accent": "#2F6F5E"
+  },
+  "style": {
+    "mode": "light",
+    "radius": 22,
+    "texture": "grain",
+    "energy": "balanced"
+  },
+  "fonts": {
+    "display": {
+      "google": "Fraunces",
+      "weights": [
+        "700",
+        "800"
+      ]
+    },
+    "body": {
+      "google": "Inter",
+      "weights": [
+        "400",
+        "600",
+        "700"
+      ]
+    }
+  },
+  "cta": {
+    "default": "Order ahead",
+    "url": "example.com"
+  },
+  "voice": {
+    "tone": "Warm, plain-spoken, a little wry.",
+    "audience": "Commuters and remote workers nearby.",
+    "do": [
+      "Name the drink",
+      "Talk about the moment (first sip, the 3 pm slump)"
+    ],
+    "dont": [
+      "Superlatives",
+      "Invented prices or awards"
+    ],
+    "examples": [
+      "Your 3 pm meeting called. It wants a *cortado*."
+    ]
+  },
+  "sound": {
+    "sfx": "subtle",
+    "sting": "sting-warm-short",
+    "musicVolume": 0.3,
+    "voice": "af_heart"
+  },
+  "items": [
+    {
+      "id": "cortado",
+      "name": "Cortado",
+      "description": "Equal parts espresso and steamed milk. Small, strong, gone too fast.",
+      "tag": "Bar"
+    },
+    {
+      "id": "cold-brew",
+      "name": "Cold Brew",
+      "description": "Steeped 18 hours. Smooth enough to skip the sugar.",
+      "tag": "Iced"
+    }
+  ]
+}

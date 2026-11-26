@@ -2,7 +2,10 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "content-engine-marketplace",
   "description": "Local marketplace for the brand-independent content engine.",
-  "owner": { "name": "content-engine" },
+  "owner": {
+    "name": "whyujjwal",
+    "url": "https://github.com/whyujjwal"
+  },
   "plugins": [
     {
       "name": "content-engine",

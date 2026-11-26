@@ -61,6 +61,13 @@ if (!skipClaude) {
   }
 }
 
+if (!fs.existsSync(path.join(os.homedir(), 'Developer', 'media-studio', 'bin', 'ms')) && !process.env.MEDIA_STUDIO_ROOT) {
+  step('media-studio (optional)');
+  console.log('Not found. For sound effects, voice, music and lip-sync:');
+  console.log('  git clone https://github.com/whyujjwal/media-studio ~/Developer/media-studio');
+  console.log('  ~/Developer/media-studio/bin/ms install sfx-kit   (and kokoro-tts, earshot, musetalk, ... see its README)');
+}
+
 step('doctor');
 const { runDoctor, formatDoctor } = await import('../engine/doctor.mjs');
 console.log(formatDoctor(await runDoctor()));

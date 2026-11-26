@@ -5,7 +5,24 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const LIBRARY = path.join(ROOT, 'library');
+
+/** Settings from the environment, falling back to <repo>/.env.local (git-ignored). */
+export function setting(name) {
+  if (process.env[name]) return process.env[name];
+  const file = path.join(ROOT, '.env.local');
+  if (!fs.existsSync(file)) return undefined;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && m[1] === name) return m[2].replace(/^["']|["']$/g, '');
+  }
+  return undefined;
+}
+const expandHome = (p) => p.replace(/^~(?=$|\/)/, os.homedir());
+
+// The library (brands, inspirations, playbooks, media). Defaults to the starter library in
+// this repo; point CONTENT_ENGINE_LIBRARY at your own folder (e.g. a private git repo) to
+// keep real brands out of the engine's repository.
+export const LIBRARY = path.resolve(expandHome(setting('CONTENT_ENGINE_LIBRARY') ?? path.join(ROOT, 'library')));
 export const BRANDS = path.join(LIBRARY, 'brands');
 export const INSPIRATIONS = path.join(LIBRARY, 'inspirations');
 export const PLAYBOOKS = path.join(LIBRARY, 'playbooks');
@@ -15,7 +32,7 @@ export const OUTPUT = path.join(ROOT, 'output');
 export const WORK = path.join(ROOT, '.work');
 
 // The shared media toolkit (voice, music, sfx). Override with MEDIA_STUDIO_ROOT.
-export const MEDIA_STUDIO = process.env.MEDIA_STUDIO_ROOT ?? path.join(os.homedir(), 'Developer', 'media-studio');
+export const MEDIA_STUDIO = path.resolve(expandHome(setting('MEDIA_STUDIO_ROOT') ?? path.join(os.homedir(), 'Developer', 'media-studio')));
 export const MS = path.join(MEDIA_STUDIO, 'bin', 'ms');
 export const SFX_KIT = path.join(MEDIA_STUDIO, 'models', 'sfx-kit');
 
