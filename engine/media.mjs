@@ -130,3 +130,36 @@ export async function downloadOpenverse(id, { type = 'images' } = {}) {
   });
   return { path: `media/openverse/${name}`, license: `${x.license} ${x.license_version ?? ''}`.trim(), attribution: x.attribution };
 }
+
+// ---------- lip-sync (MuseTalk via ms lipsync) ----------
+// Minutes per clip, so it runs detached and is polled, like renders.
+import { spawn } from 'node:child_process';
+
+export function startLipsync({ video, audio, out, fp16 = false }) {
+  for (const f of [video, audio]) if (!fs.existsSync(f)) throw new Error(`not found: ${f}`);
+  const file = out ?? path.join(WORK, 'lipsync', `${path.parse(video).name}-${Date.now()}.mp4`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const log = `${file}.log`;
+  const fd = fs.openSync(log, 'w');
+  const args = ['lipsync', '--video', video, '--audio', audio, '--out', file, ...(fp16 ? ['--fp16'] : [])];
+  const child = spawn(MS, args, { detached: true, stdio: ['ignore', fd, fd] });
+  child.unref();
+  return { out: file, log, note: 'First use of a base clip spends ~4 min on face tracking (cached after). Poll lipsync_status.' };
+}
+
+export function lipsyncStatus(out) {
+  const log = `${out}.log`;
+  if (!fs.existsSync(log)) throw new Error(`no lip-sync job for ${out}`);
+  const text = fs.readFileSync(log, 'utf8').replace(/\r/g, '\n');
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const done = lines.some((l) => l.startsWith('wrote ')) && fs.existsSync(out);
+  const failed = !done && /Traceback|ms lipsync:|Error/.test(text) && !/generating \d+\/\d+ frames$/.test(lines.at(-1) ?? '');
+  const progress = [...text.matchAll(/generating (\d+)\/(\d+)/g)].at(-1);
+  return {
+    status: done ? 'ready' : failed ? 'failed' : 'running',
+    out: done ? out : undefined,
+    stage: lines.filter((l) => /^(device|models loaded|face tracking|generated|wrote)/.test(l)).at(-1),
+    progress: progress ? `${progress[1]}/${progress[2]} frames` : undefined,
+    tail: failed ? lines.slice(-6).join('\n') : undefined,
+  };
+}

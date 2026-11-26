@@ -14,7 +14,7 @@ import { addInspiration, listInspirations, getInspiration, InspirationInput, add
 import { templateInfo, FORMATS } from './templates.mjs';
 import { createContent, listContent, getContent, updateContent, deleteContent, startRender, ContentInput } from './content.mjs';
 import { renderPreview } from './render.mjs';
-import { voiceover, findSfx, makeSfx, makeMusic, searchOpenverse, downloadOpenverse } from './media.mjs';
+import { voiceover, findSfx, makeSfx, makeMusic, searchOpenverse, downloadOpenverse, startLipsync, lipsyncStatus } from './media.mjs';
 import { runDoctor, formatDoctor } from './doctor.mjs';
 
 const server = new McpServer(
@@ -109,5 +109,10 @@ tool('search_openverse', 'Search Openverse for openly licensed images or audio (
   async ({ query, ...o }) => ok(await searchOpenverse(query, o)));
 tool('download_openverse', 'Download one Openverse result into library/media/openverse with a licence sidecar; renders that use it list the attribution in credits.txt.',
   { id: z.string(), type: z.enum(['images', 'audio']).optional() }, async ({ id, type }) => ok(await downloadOpenverse(id, { type })));
+
+tool('lipsync', 'Re-voice an existing talking-head clip with new speech (MuseTalk 1.5, local, free). Inputs: a base clip of ONE consenting person or an AI avatar you have rights to (e.g. a paid HeyGen custom-avatar export; never a real person without consent) and an audio file (make_voiceover). Runs in the background for minutes; poll lipsync_status. If the audio is longer than the clip, the clip ping-pongs.',
+  { video: z.string(), audio: z.string(), out: z.string().optional(), fp16: z.boolean().optional() },
+  async (a) => ok(startLipsync(a)));
+tool('lipsync_status', 'Status of a lipsync job by its output path.', { out: z.string() }, async ({ out }) => ok(lipsyncStatus(out)));
 
 await server.connect(new StdioServerTransport());

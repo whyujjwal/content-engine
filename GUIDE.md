@@ -43,6 +43,7 @@ Copy limits that read well on a phone: hook 3–9 words; step titles 1–3 words
 | Voiceover / narration | `voiceover` prop on any template, or `make_voiceover` | Kokoro, local. Brand `sound.voice` sets the voice (e.g. `am_michael`, `af_heart`, `hf_alpha` Hindi) |
 | Music bed | 1) the brand's `sound.music` 2) `search_openverse type=audio` 3) `make_music` | `make_music` (ACE-Step) needs 45–66 GB memory: run alone, never during renders. Disclose AI music if publishing credits |
 | Transcript / captions of a clip | `ms transcribe file` | English only |
+| Make a person say a new line | `make_voiceover` then `lipsync` (section 4) | MuseTalk; never on a real person without their consent |
 
 The engine normalises every render to −14 LUFS (social loudness).
 
@@ -52,6 +53,7 @@ The engine normalises every render to −14 LUFS (social loudness).
 | --- | --- |
 | The brand's own photos, products, logo | Brand assets (`add_brand_asset`, item `image`) |
 | Stock image or audio, legally reusable | `search_openverse` → `download_openverse` → use `media/openverse/<file>` as an image path. Default filter: commercial use + modification allowed. The attribution goes into `credits.txt` automatically; post it with the video when the licence is CC BY / BY-SA |
+| A presenter / AI influencer talking | Base clip of a consenting person or a licensed avatar (paid HeyGen custom avatar; free-plan HeyGen output is non-commercial) → `make_voiceover` → `lipsync` → `lipsync_status`. MuseTalk 1.5, local and free; first use of a base clip ~4 min, then ~2 min per 6 s line on this Mac. Keep a few calm 10–20 s base clips per presenter in the brand's assets and reuse them. Label it as AI where posted |
 | Generated images or video | Not installed locally (FLUX/LTX are "available on request" in media-studio). Ask before adding |
 | Screenshots of a site/app | HyperFrames capture tools, or the brand's own screens added as assets |
 

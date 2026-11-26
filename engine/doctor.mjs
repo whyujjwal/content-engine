@@ -38,6 +38,7 @@ export async function runDoctor() {
     add('sfx-kit', fs.existsSync(path.join(SFX_KIT, 'sounds.json')) ? 'ok' : 'warn', 'template sound effects', 'Install per media-studio manifest (id sfx-kit)');
     add('earshot', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'earshot', 'bin', 'earshot')) ? 'ok' : 'warn', 'make_sfx', 'Install per media-studio manifest (id earshot)');
     add('kokoro voice', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'speech', 'bin', 'python')) ? 'ok' : 'warn', 'voiceovers', 'Install per media-studio manifest (id kokoro-tts)');
+    add('musetalk lip-sync', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'musetalk', 'bin', 'python')) ? 'ok' : 'warn', 'lipsync', 'Install per media-studio manifest (id musetalk)');
     add('ace-step music', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'music', 'bin', 'python')) ? 'ok' : 'warn', 'make_music (heavy)', 'Install per media-studio manifest (id ace-step)');
   }
   const brands = listBrands();
