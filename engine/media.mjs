@@ -83,11 +83,15 @@ async function ovHeaders() {
 }
 
 async function ovFetch(url) {
-  const r = await fetch(url, { headers: await ovHeaders() });
+  let r;
+  try { r = await fetch(url, { headers: await ovHeaders() }); } catch (e) {
+    const cause = String(e?.cause?.code ?? e?.cause?.message ?? e.message);
+    throw new Error(`could not reach Openverse (${cause}). On the campus network a Fortinet firewall intercepts openverse.org; connect the VPN and retry.`);
+  }
   if (r.ok) return r;
   const body = await r.text();
   if (r.status === 403 && /Just a moment|cf-chl|challenge/i.test(body)) {
-    throw new Error('Openverse answered with a bot-check page (Cloudflare), so anonymous API access is blocked from this network. '
+    throw new Error('Openverse answered with a bot-check/block page, so access is filtered on this network (the campus Fortinet firewall did this; connect the VPN). '
       + (credentials() ? 'The configured credentials did not get past it either; try again later or from another network.'
         : 'Register API credentials (https://api.openverse.org/v1/#tag/auth) and set OPENVERSE_CLIENT_ID / OPENVERSE_CLIENT_SECRET in .env.local, or search openverse.org in a browser and add_brand_asset the file with its licence noted.'));
   }

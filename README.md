@@ -43,6 +43,6 @@ npm test              # MCP end-to-end test
 
 ## Notes
 
-- Openverse: anonymous API calls from this network get a Cloudflare bot check. Register API credentials (https://api.openverse.org/v1/#tag/auth) and put `OPENVERSE_CLIENT_ID` / `OPENVERSE_CLIENT_SECRET` in `.env.local`.
+- Openverse works anonymously (free). On the campus network a Fortinet firewall intercepts openverse.org (self-signed certificate / block page), so connect the VPN first. Optional free API credentials (https://api.openverse.org/v1/#tag/auth) raise rate limits: put `OPENVERSE_CLIENT_ID` / `OPENVERSE_CLIENT_SECRET` in `.env.local`.
 - Remotion is free for individuals and companies of up to three people; larger companies need a Remotion company licence.
 - Nothing here publishes anywhere; posting is a separate, manual step.
