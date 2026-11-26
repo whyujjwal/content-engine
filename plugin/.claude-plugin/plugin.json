@@ -1,0 +1,8 @@
+{
+  "name": "content-engine",
+  "version": "0.2.0",
+  "description": "Make on-brand short videos for any brand from Claude: brand packs, inspirations, playbooks, templates, sound and stock media. The engine itself lives at $CONTENT_ENGINE_HOME (default ~/Developer/content-engine); this plugin is the thin layer that connects Claude to it.",
+  "author": { "name": "content-engine" },
+  "license": "UNLICENSED",
+  "keywords": ["video", "content", "brand", "remotion", "social"]
+}

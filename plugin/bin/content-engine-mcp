@@ -1,0 +1,15 @@
+#!/bin/sh
+# Starts the content-engine MCP server from the engine's home folder. The plugin is
+# copied into Claude's plugin cache on install, so it never holds the engine itself:
+# brands, renders and code stay in one place ($CONTENT_ENGINE_HOME).
+ENGINE="${CONTENT_ENGINE_HOME:-$HOME/Developer/content-engine}"
+if [ ! -f "$ENGINE/engine/mcp.mjs" ]; then
+  echo "content-engine: not found at $ENGINE (set CONTENT_ENGINE_HOME to the engine folder)" >&2
+  exit 1
+fi
+if [ ! -d "$ENGINE/node_modules/@modelcontextprotocol" ]; then
+  echo "content-engine: dependencies missing; run: cd \"$ENGINE\" && npm run setup" >&2
+  exit 1
+fi
+command -v node >/dev/null 2>&1 || { echo "content-engine: node (>= 22) not found on PATH" >&2; exit 1; }
+exec node "$ENGINE/engine/mcp.mjs"

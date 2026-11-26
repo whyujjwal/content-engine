@@ -15,15 +15,29 @@ data/content.json     content items (git-ignored)
 output/<brand>/<id>/  rendered MP4s + credits.txt (git-ignored)
 ```
 
-## Use it from Claude
-
-Registered once at user scope, so every Claude Code session on this Mac has the tools:
+## Install (one command)
 
 ```bash
-claude mcp add --scope user content-engine -- node /Users/ujjwalraj/Developer/content-engine/engine/mcp.mjs
+cd ~/Developer/content-engine && npm run setup
 ```
 
-Then just ask: "make three Retro64 reels for this week", "add a brand for X with this logo", "save this reel as an inspiration for AxoAI", "write a playbook from what we learned". The `content-engine` skill and the `guide` tool tell Claude the workflow.
+That installs the dependencies and the renderer's browser, adds this repo as a local plugin marketplace, installs the **content-engine** plugin for every Claude session (MCP server + skill + slash commands), and runs the doctor. On another Mac: clone this repo (and media-studio for sound), then the same command. `npm run doctor` checks everything any time.
+
+## Use it from Claude
+
+Slash commands (restart open sessions once after setup):
+
+| Command | Does |
+| --- | --- |
+| `/content-engine:make <brand> <idea>` | Writes, previews and renders a piece |
+| `/content-engine:week <brand> [days]` | Plans a batch, waits for your OK, renders it |
+| `/content-engine:brand <name> [website, files...]` | Adds or updates a brand pack |
+| `/content-engine:inspire <url or file> [why]` | Saves an inspiration |
+| `/content-engine:playbook <what we learned>` | Saves know-how for future sessions |
+| `/content-engine:library [brand]` | What is in the library and recent renders |
+| `/content-engine:doctor` | Setup check with fixes |
+
+Or just ask in plain words; the skill routes it. The plugin is a thin layer in `plugin/`: it starts the engine from `$CONTENT_ENGINE_HOME` (default `~/Developer/content-engine`), so brands and renders always live in one place.
 
 ## Use it from the terminal
 

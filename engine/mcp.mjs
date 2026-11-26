@@ -15,9 +15,10 @@ import { templateInfo, FORMATS } from './templates.mjs';
 import { createContent, listContent, getContent, updateContent, deleteContent, startRender, ContentInput } from './content.mjs';
 import { renderPreview } from './render.mjs';
 import { voiceover, findSfx, makeSfx, makeMusic, searchOpenverse, downloadOpenverse } from './media.mjs';
+import { runDoctor, formatDoctor } from './doctor.mjs';
 
 const server = new McpServer(
-  { name: 'content-engine', version: '0.1.0' },
+  { name: 'content-engine', version: '0.2.0' },
   {
     instructions: [
       'Brand-independent video content engine (Remotion templates + brand packs + a library of inspirations and playbooks + local audio tools).',
@@ -42,6 +43,9 @@ tool('guide', 'READ FIRST. The routing guide: what to use where (templates vs be
   };
   return ok(`${guide}\n\n## Library right now\n\n\`\`\`json\n${JSON.stringify(snapshot, null, 2)}\n\`\`\``);
 });
+
+tool('doctor', 'Check the engine setup: node, ffmpeg, dependencies, renderer browser, media-studio audio tools, library, Openverse reachability. Each problem comes with its fix.', {},
+  async () => ok(formatDoctor(await runDoctor())));
 
 // ---------- brands ----------
 tool('list_brands', 'List brand packs.', {}, async () => ok(listBrands()));

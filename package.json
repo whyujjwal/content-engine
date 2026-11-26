@@ -1,6 +1,6 @@
 {
   "name": "content-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Brand-independent video content engine. Brands are packs in brands/<id>; templates are Remotion compositions; Claude drives it over MCP.",
@@ -12,7 +12,9 @@
     "mcp": "node engine/mcp.mjs",
     "ce": "node engine/cli.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/doctor.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

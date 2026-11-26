@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "content-engine": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/bin/content-engine-mcp"
+    }
+  }
+}
