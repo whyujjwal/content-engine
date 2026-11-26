@@ -1,6 +1,6 @@
 {
   "name": "content-engine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Brand-independent video content engine. Brands are packs in brands/<id>; templates are Remotion compositions; Claude drives it over MCP.",

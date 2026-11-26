@@ -10,44 +10,12 @@ import { FORMATS, FPS, durationSeconds, endCardStart, cuesFor, holdFor } from '.
 import { resolvedBrand } from './brands.mjs';
 import { designSound } from './sound-design.mjs';
 import { startAssetServer } from './server.mjs';
-import { voiceover, transcribeWords, alignScript } from './media.mjs';
+import { voiceover, cloneVoiceover, transcribeWords, alignScript } from './media.mjs';
 import { attributionsFor } from './library.mjs';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { normaliseLoudness } from './master.mjs';
 
 const ffmpegErr = (args) => spawnSync('ffmpeg', ['-hide_banner', ...args], { encoding: 'utf8', maxBuffer: 64 << 20 }).stderr ?? '';
-
-/**
- * Bring the mix to social-platform loudness (-14 LUFS integrated, -1.5 dBTP). Measure first, then
- * apply the gain linearly (two-pass loudnorm, so short pieces are not pumped). When that gain would
- * push a transient past the ceiling (sparse mixes: a few hits and silence), the gain goes through
- * a 4x-oversampled peak limiter instead, so the piece still reaches -14. Video is copied as is.
- */
-function normaliseLoudness(file) {
-  const tmp = file.replace(/\.mp4$/, '.loudnorm.mp4');
-  const target = 'I=-14:TP=-1.5:LRA=11';
-  const out = ffmpegErr(['-i', file, '-af', `loudnorm=${target}:print_format=json`, '-f', 'null', '-']);
-  let st = null;
-  try { st = JSON.parse(out.slice(out.lastIndexOf('{'), out.lastIndexOf('}') + 1)); } catch {}
-  const I = Number(st?.input_i);
-  const TP = Number(st?.input_tp);
-  let filter;
-  let mode;
-  if (!Number.isFinite(I) || I < -70) { filter = `loudnorm=${target}`; mode = 'one-pass'; }
-  else if (TP + (-14 - I) <= -1.5) {
-    filter = `loudnorm=${target}:measured_I=${st.input_i}:measured_TP=${st.input_tp}:measured_LRA=${st.input_lra}:measured_thresh=${st.input_thresh}:offset=${st.target_offset}:linear=true`;
-    mode = 'two-pass';
-  } else {
-    // At most 4 dB of limiting: past that a sting or hit audibly loses its punch, and a quieter
-    // master is the better trade (the review says so and suggests a music bed).
-    const gain = Math.min(-14 - I, -2 - TP + 4);
-    filter = `aresample=192000,volume=${gain.toFixed(2)}dB,alimiter=limit=${Math.pow(10, -2 / 20).toFixed(4)}:attack=1:release=50:level=0:latency=1,aresample=48000`;
-    mode = `limited (+${gain.toFixed(1)} dB through a limiter, at most 4 dB of peak reduction${gain < -14 - I - 0.05 ? `; ${(-14 - I - gain).toFixed(1)} dB short of -14 to keep the transients` : ''})`;
-  }
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', file, '-c:v', 'copy', '-af', filter, '-ar', '48000', '-c:a', 'aac', '-b:a', '320k', tmp]);
-  if (r.status !== 0) { fs.rmSync(tmp, { force: true }); return false; }
-  fs.renameSync(tmp, file);
-  return mode;
-}
+import { execFileSync, spawnSync } from 'node:child_process';
 
 /** Integrated loudness (LUFS) and true peak (dBTP) of a file. */
 export function audioStats(file) {
@@ -90,8 +58,14 @@ export async function buildInputProps(content, { format, assetBase }) {
   let props = content.props;
   let vo;
   if (props.voiceover) {
-    const file = path.join(WORK, 'vo', `${content.id}-${crypto.createHash('sha1').update(props.voiceover + (brand.sound.voice ?? '')).digest('hex').slice(0, 8)}.wav`);
-    if (!fs.existsSync(file)) await voiceover(props.voiceover, { voice: brand.sound.voice, out: file });
+    const vc = brand.sound.voiceClone;
+    const key = props.voiceover + (vc ? JSON.stringify(vc) : brand.sound.voice ?? '');
+    const file = path.join(WORK, 'vo', `${content.id}-${crypto.createHash('sha1').update(key).digest('hex').slice(0, 8)}.wav`);
+    if (!fs.existsSync(file)) {
+      if (vc && (vc.ref || vc.design)) {
+        await cloneVoiceover(props.voiceover, { ref: vc.ref && path.join(LIBRARY, vc.ref), refText: vc.refText, design: vc.design, seed: vc.seed, out: file });
+      } else await voiceover(props.voiceover, { voice: brand.sound.voice, out: file });
+    }
     vo = `work/${path.relative(WORK, file)}`;
   }
   let captions;
@@ -127,7 +101,10 @@ function libraryPathsUsed(input) {
 
 function writeCredits(file, input) {
   const lines = attributionsFor(libraryPathsUsed(input));
-  if (input.voiceover) lines.push('Voice: Kokoro-82M (Apache-2.0), rendered locally.');
+  const vc = input.brand.sound.voiceClone;
+  if (input.voiceover) lines.push(vc && (vc.ref || vc.design)
+    ? `Voice: VoxCPM2 (Apache-2.0), ${vc.ref ? `cloned with consent (${vc.consent})` : 'a designed synthetic voice'}, rendered locally.`
+    : 'Voice: Kokoro-82M (Apache-2.0), rendered locally.');
   if (input.sfx.some((s) => s.id.startsWith('kit:'))) lines.push('Sound effects: SFX Kit by Wyzowl (CC0; credit optional).');
   if (input.sfx.some((s) => s.id.startsWith('earshot:'))) lines.push('Sound effects rendered with earshot (output free for any use).');
   if (lines.length) fs.writeFileSync(file, lines.join('\n') + '\n');

@@ -1,7 +1,7 @@
 {
   "name": "content-engine",
-  "version": "0.2.0",
-  "description": "Make on-brand short videos for any brand from Claude: brand packs, inspirations, playbooks, templates, sound and stock media. The engine itself lives at $CONTENT_ENGINE_HOME (default ~/Developer/content-engine); this plugin is the thin layer that connects Claude to it.",
+  "version": "0.3.0",
+  "description": "Make on-brand videos for any brand from Claude: brand packs, templates with automatic sound design, bespoke films routed to Lemo-Opuscar styles or HyperFrames, voice (Kokoro, VoxCPM2 cloning), sound design for any video, and a review before done. The engine lives at $CONTENT_ENGINE_HOME (default ~/Developer/content-engine); this plugin connects Claude to it.",
   "author": {
     "name": "whyujjwal",
     "url": "https://github.com/whyujjwal"

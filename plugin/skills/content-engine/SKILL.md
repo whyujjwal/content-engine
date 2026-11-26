@@ -1,6 +1,6 @@
 ---
 name: content-engine
-description: Use for any brand content or social video work for any brand - reels, shorts, posts, a week of content, product/feature spotlights, stats, testimonials - and for adding or editing brands, saving inspirations or references, and saving playbooks/know-how about content. The central, brand-independent content engine (at $CONTENT_ENGINE_HOME, default ~/Developer/content-engine), driven through the content-engine MCP tools.
+description: Use for any video or social content work for any brand - reels, shorts, posts, a week of content, product/feature spotlights, stats, testimonials, launch films, explainers, styled films, voiceovers, sound design, captions - and for adding or editing brands, saving inspirations or references, and saving playbooks/know-how. The central, brand-independent content engine (at $CONTENT_ENGINE_HOME, default ~/Developer/content-engine), driven through the content-engine MCP tools; its guide routes bespoke films to Lemo-Opuscar or HyperFrames.
 ---
 
 # content-engine
@@ -15,6 +15,8 @@ The one place brand video content is made. Brands are packs (colours, fonts, log
 ## The loop
 
 `get_brand` → relevant `list_playbooks`/`get_playbook` and `list_inspirations` → `create_content` → `preview` at the opening beat, main beat and end card (look at each image) → `update_content` → `render` → `render_status` → `review` (look at the image, read the checks, fix every WARN you can) before saying it is done.
+
+For a bespoke film (a named style, a launch film, a story): `/content-engine:film`, which routes to `/opuscar-film` or HyperFrames and back here for voice, sound and `review`.
 
 For a video that did not come from a template (a HeyGen or lip-synced clip, a recording): `sound_design_video` → `sound_design_status` → `review` with `file`.
 

@@ -25,6 +25,22 @@ export async function voiceover(text, { voice, out, speed } = {}) {
   return file;
 }
 
+/**
+ * Speech in a cloned (ref) or designed (design) voice with VoxCPM2 (ms clone). Clone only a voice
+ * whose owner agreed. About real time on Apple Silicon. Returns the absolute wav path.
+ */
+export async function cloneVoiceover(text, { ref, refText, design, seed, out } = {}) {
+  const file = out ?? path.join(WORK, 'vo', `${slugify(text).slice(0, 32)}-clone-${Date.now()}.wav`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const args = ['clone', text, '--out', file];
+  if (ref) args.push('--ref', ref);
+  if (refText) args.push('--ref-text', refText);
+  if (design) args.push('--design', design);
+  if (seed !== undefined) args.push('--seed', String(seed));
+  await ms(args, { timeout: 1_800_000 });
+  return file;
+}
+
 /** Word timings of a speech file: [{text, start, end}] (Parakeet via ms transcribe --json). */
 export async function transcribeWords(file) {
   const out = await ms(['transcribe', '--json', file]);

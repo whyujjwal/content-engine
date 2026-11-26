@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "content-engine",
-      "description": "Brand-independent video content engine: brand packs, inspirations, playbooks, Remotion templates, SFX Kit/earshot/Kokoro audio and Openverse media, as MCP tools, a skill and slash commands.",
+      "description": "Brand-independent video content engine: brand packs, templates with a sound designer, bespoke-film routing, voice and voice cloning, sound design for any video, review, playbooks and inspirations, as MCP tools, a skill and slash commands.",
       "source": "./plugin",
       "category": "productivity"
     }

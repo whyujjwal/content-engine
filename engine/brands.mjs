@@ -44,6 +44,13 @@ export const BrandSchema = z.object({
     music: z.string().optional().describe('Path inside the brand folder to a music bed'),
     musicVolume: z.number().min(0).max(1).default(0.35),
     voice: z.string().optional().describe('Kokoro voice for voiceovers, e.g. am_michael, af_heart, hf_alpha'),
+    voiceClone: z.object({
+      ref: z.string().optional().describe('Path inside the brand folder to 5-20 s of clean speech by a voice whose owner agreed to cloning'),
+      refText: z.string().optional().describe('What the reference recording says (improves the match)'),
+      design: z.string().optional().describe('Or: describe a voice to design, e.g. "a warm, calm baritone in his 30s"'),
+      seed: z.number().int().optional(),
+      consent: z.string().optional().describe('Who agreed and how (required with ref), e.g. "founder, written OK 2026-11-26"'),
+    }).optional().describe('Brand voice for voiceovers via VoxCPM2 (ms clone) instead of a Kokoro voice. Slower (about real time).'),
     mood: z.enum(['playful', 'premium', 'tech', 'calm', 'energetic', 'cinematic', 'organic']).optional()
       .describe('Sound character the designer favours (else inferred from energy and light/dark).'),
   }).default({}),
@@ -99,7 +106,7 @@ export function resolvedBrand(id) {
     ...b,
     logo: lib(b.logo),
     fonts: { display: font(b.fonts.display), body: font(b.fonts.body) },
-    sound: { ...b.sound, music: lib(b.sound.music) },
+    sound: { ...b.sound, music: lib(b.sound.music), ...(b.sound.voiceClone ? { voiceClone: { ...b.sound.voiceClone, ref: lib(b.sound.voiceClone.ref) } } : {}) },
     items: b.items.map((i) => ({ ...i, image: lib(i.image) })),
   };
 }
@@ -148,7 +155,8 @@ function copyFiles(dir, files) {
 }
 
 function checkAssetsExist(id, b) {
-  const paths = [b.logo, b.sound?.music, ...b.items.map((i) => i.image),
+  if (b.sound?.voiceClone?.ref && !b.sound.voiceClone.consent) throw new Error(`brand "${id}": sound.voiceClone.ref needs sound.voiceClone.consent (who agreed to their voice being cloned, and how)`);
+  const paths = [b.logo, b.sound?.music, b.sound?.voiceClone?.ref, ...b.items.map((i) => i.image),
     ...['display', 'body'].flatMap((k) => ('files' in b.fonts[k] ? b.fonts[k].files.map((f) => f.src) : []))];
   const missing = paths.filter((p) => p && !/^https?:/.test(p) && !fs.existsSync(path.join(BRANDS, id, p)));
   if (missing.length) throw new Error(`brand "${id}" points at files that do not exist: ${missing.join(', ')}`);

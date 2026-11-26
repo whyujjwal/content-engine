@@ -15,7 +15,7 @@ claude: reads the brand, its playbooks and inspirations → writes copy in the b
 - **A sound designer**: every template moment (a word lands, a number counts up, the logo appears) gets a sound chosen from 1249 measured sounds ([SFX Kit](https://github.com/wyzowl/sfx-kit) + earshot) by the brand's mood and energy, synced to its designed hit, fitted to the move, levelled and ducked under narration, with a written cue sheet explaining each choice. `sound_design_video` does the same for any video: it finds the cuts and speech in a clip and mixes sounds under the original audio.
 - **Review**: one image of the frames over the waveform with every sound marked, plus checks for loudness, true peak, cut-off voiceover, masked sounds and dead air.
 - **An open library**: inspirations (references with what to take and what to avoid) and playbooks (know-how with a "when to use" line) that every future session reads.
-- **Media sources**: [Openverse](https://openverse.org) search and download with licence sidecars and automatic credits; [earshot](https://github.com/Leonxlnx/earshot) sound effects from words; Kokoro voiceovers; ACE-Step music; MuseTalk lip-sync to re-voice a presenter clip.
+- **Media sources**: [Openverse](https://openverse.org) search and download with licence sidecars and automatic credits; [earshot](https://github.com/Leonxlnx/earshot) sound effects from words; Kokoro voiceovers; VoxCPM2 voice cloning and voice design (consent required); ACE-Step music; MuseTalk lip-sync to re-voice a presenter clip.
 - **GUIDE.md**: the routing table Claude reads first (what to use where).
 
 ## Requirements

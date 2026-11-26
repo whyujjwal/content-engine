@@ -14,13 +14,13 @@ import { addInspiration, listInspirations, getInspiration, InspirationInput, add
 import { templateInfo, FORMATS } from './templates.mjs';
 import { createContent, listContent, getContent, updateContent, deleteContent, startRender, ContentInput } from './content.mjs';
 import { renderPreview } from './render.mjs';
-import { voiceover, findSfx, findSound, makeSfx, makeMusic, searchOpenverse, downloadOpenverse, startLipsync, lipsyncStatus } from './media.mjs';
+import { voiceover, cloneVoiceover, findSfx, findSound, makeSfx, makeMusic, searchOpenverse, downloadOpenverse, startLipsync, lipsyncStatus } from './media.mjs';
 import { runDoctor, formatDoctor } from './doctor.mjs';
 import { reviewRender, reviewVideo } from './review.mjs';
 import { startSoundDesign, soundDesignStatus, soundDesignInfo } from './auto-sound.mjs';
 
 const server = new McpServer(
-  { name: 'content-engine', version: '0.2.0' },
+  { name: 'content-engine', version: '0.3.0' },
   {
     instructions: [
       'Brand-independent video content engine (Remotion templates + brand packs + a library of inspirations and playbooks + local audio tools).',
@@ -115,14 +115,21 @@ tool('sound_design_video', 'Sound-design ANY video (a HeyGen or lip-synced clip,
     video: z.string(), brand: z.string().optional().describe('Brand id for mood, energy and sting'),
     moments: z.array(z.object({ at: z.number(), moment: z.string(), dur: z.number().optional(), weight: z.number().min(1).max(3).optional(), note: z.string().optional() })).optional(),
     cuts: z.boolean().optional().describe('Detect scene cuts (default true)'), endSting: z.boolean().optional().describe('Logo sting on the last second'),
-    sfx: z.enum(['off', 'subtle', 'full']).optional().describe('Override the brand density'), out: z.string().optional(),
+    sfx: z.enum(['off', 'subtle', 'full']).optional().describe('Override the brand density'),
+    master: z.boolean().optional().describe('Master to -14 LUFS (default: only when the video has no audio of its own)'), out: z.string().optional(),
   },
   async (a) => ok(startSoundDesign(a)));
 tool('sound_design_status', 'Status of a sound_design_video job by its output path.', { out: z.string() }, async ({ out }) => ok(soundDesignStatus(out)));
 tool('make_sfx', 'Render a sound effect from words with earshot (922 designs: UI, foley, ambience, game, film). Use when SFX Kit has nothing that fits.', { description: z.string(), out: z.string().optional() },
   async (a) => ok(await makeSfx(a.description, { out: a.out })));
-tool('make_voiceover', 'Speak text with Kokoro (local). Voices like af_heart, am_michael, bf_emma, hf_alpha (Hindi). Returns the wav path.', { text: z.string(), voice: z.string().optional(), speed: z.number().optional(), out: z.string().optional() },
-  async (a) => ok({ file: await voiceover(a.text, a) }));
+tool('make_voiceover', 'Speak text locally. Default: Kokoro (fast; voices like af_heart, am_michael, bf_emma, hf_alpha Hindi). With `ref` (a recording of a voice whose owner agreed) it clones that voice; with `design` ("a warm, calm baritone") it designs one; both use VoxCPM2 (Apache-2.0, 30 languages, about real time). For a brand voice used in every template, set the brand\'s sound.voiceClone instead. Returns the wav path.',
+  {
+    text: z.string(), voice: z.string().optional(), speed: z.number().optional(), out: z.string().optional(),
+    ref: z.string().optional().describe('Reference recording to clone (5-20 s clean speech; consent required)'),
+    refText: z.string().optional().describe('What the reference says'), design: z.string().optional().describe('Describe a voice to design'),
+    seed: z.number().int().optional(),
+  },
+  async (a) => ok({ file: a.ref || a.design ? await cloneVoiceover(a.text, a) : await voiceover(a.text, a) }));
 tool('make_music', 'Generate an instrumental bed with ACE-Step (local). HEAVY: 45-66 GB memory, run alone, never during a render. Prefer an existing brand music bed.', { prompt: z.string(), seconds: z.number().min(10).max(120), seed: z.number().optional(), bpm: z.number().optional(), out: z.string().optional() },
   async (a) => ok(await makeMusic(a.prompt, { dur: a.seconds, seed: a.seed, bpm: a.bpm, out: a.out })));
 tool('search_openverse', 'Search Openverse for openly licensed images or audio (defaults to licences allowing commercial use and modification). Returns thumbnails, licences and attribution.',

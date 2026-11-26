@@ -39,6 +39,8 @@ export async function runDoctor() {
     add('sound index', fs.existsSync(path.join(MEDIA_STUDIO, 'models', 'sound-index', 'index.json')) ? 'ok' : 'warn', 'the sound designer (template SFX, sound_design_video, find_sound)', `${MS} install sound-index   (after sfx-kit and earshot)`);
     add('earshot', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'earshot', 'bin', 'earshot')) ? 'ok' : 'warn', 'make_sfx', `${MS} install earshot`);
     add('kokoro voice', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'speech', 'bin', 'python')) ? 'ok' : 'warn', 'voiceovers', `${MS} install kokoro-tts`);
+    const voxcpm = fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'clone', 'bin', 'python')) && fs.existsSync(path.join(MEDIA_STUDIO, 'models', 'hf', 'hub', 'models--mlx-community--VoxCPM2-8bit', 'snapshots'));
+    add('voice cloning', voxcpm ? 'ok' : 'warn', 'brand sound.voiceClone, make_voiceover ref/design (VoxCPM2)', `${MS} install voxcpm2`);
     add('musetalk lip-sync', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'musetalk', 'bin', 'python')) ? 'ok' : 'warn', 'lipsync', `${MS} install musetalk`);
     add('ace-step music', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'music', 'bin', 'python')) ? 'ok' : 'warn', 'make_music (heavy)', `${MS} install ace-step`);
   }

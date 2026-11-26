@@ -12,6 +12,7 @@ import { OUTPUT, ROOT, slugify, readJson, writeJson } from './util.mjs';
 import { designSound, soundIndex } from './sound-design.mjs';
 import { resolvedBrand } from './brands.mjs';
 import { MEDIA_STUDIO } from './util.mjs';
+import { normaliseLoudness } from './master.mjs';
 
 const err = (args) => spawnSync('ffmpeg', ['-hide_banner', ...args], { encoding: 'utf8', maxBuffer: 256 << 20 }).stderr ?? '';
 
@@ -52,8 +53,9 @@ export function detectSpeech(file, duration) {
  * @param moments  extra moments [{at, moment, dur?, weight?, note?}]
  * @param cuts     detect cuts (default true)
  * @param endSting add a logo sting on the last second (default false)
+ * @param master   master the result to -14 LUFS (default: only when the source had no audio of its own)
  */
-export function soundDesignVideo({ video, brand, moments = [], cuts = true, endSting = false, sfx, out } = {}) {
+export function soundDesignVideo({ video, brand, moments = [], cuts = true, endSting = false, sfx, master, out } = {}) {
   if (!fs.existsSync(video)) throw new Error(`not found: ${video}`);
   if (!soundIndex()) throw new Error('no sound index: run `ms sounds build` in media-studio');
   const info = probe(video);
@@ -87,8 +89,12 @@ export function soundDesignVideo({ video, brand, moments = [], cuts = true, endS
   const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', [base, ...chains, mix].join(';'), '-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', dest], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`mix failed: ${r.stderr.slice(-400)}`);
   const sheet = [`cuts: ${cutTimes.map((t) => t.toFixed(2)).join(', ') || 'none'}`, `speech: ${speech.map((s) => `${s.start.toFixed(1)}-${s.end.toFixed(1)}`).join(', ') || 'none'}`, ...design.sheet];
+  // A render with no audio of its own (Opuscar, HyperFrames picture-only) gets mastered like a template render.
+  const doMaster = master ?? !info.hasAudio;
+  const loudnorm = doMaster ? normaliseLoudness(dest) : null;
+  if (loudnorm) sheet.push(`mastered to -14 LUFS: ${loudnorm}`);
   fs.writeFileSync(dest.replace(/\.mp4$/, '.sound-design.txt'), sheet.join('\n') + '\n');
-  const result = { out: dest, cuts: cutTimes, speech, sfx: placed.map(({ file, ...x }) => x), sheet };
+  const result = { out: dest, cuts: cutTimes, speech, sfx: placed.map(({ file, ...x }) => x), sheet, ...(loudnorm ? { loudnorm, target: -14 } : {}) };
   writeJson(sidecar(dest), { status: 'ready', ...result });
   return result;
 }
