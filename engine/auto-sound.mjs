@@ -54,15 +54,18 @@ export function detectSpeech(file, duration) {
  * @param cuts     detect cuts (default true)
  * @param endSting add a logo sting on the last second (default false)
  * @param master   master the result to -14 LUFS (default: only when the source had no audio of its own)
+ * @param gain     dB added to every sound (a dense edit over a loud music bed wants +2 to +4)
+ * @param speech   known speech spans [{start, end}] (e.g. a narration track); skips detection, which
+ *                 cannot tell a voice from a music bed
  */
-export function soundDesignVideo({ video, brand, moments = [], cuts = true, endSting = false, sfx, master, out } = {}) {
+export function soundDesignVideo({ video, brand, moments = [], cuts = true, endSting = false, sfx, master, speech: knownSpeech, gain = 0, out } = {}) {
   if (!fs.existsSync(video)) throw new Error(`not found: ${video}`);
   if (!soundIndex()) throw new Error('no sound index: run `ms sounds build` in media-studio');
   const info = probe(video);
   const b = brand ? resolvedBrand(brand) : { sound: { sfx: 'full' }, style: { energy: 'balanced', mode: 'light' } };
   if (sfx) b.sound = { ...b.sound, sfx };
   const cutTimes = cuts ? detectCuts(video) : [];
-  const speech = info.hasAudio ? detectSpeech(video, info.duration) : [];
+  const speech = knownSpeech ?? (info.hasAudio ? detectSpeech(video, info.duration) : []);
   const cues = [
     ...cutTimes.map((t) => ({ at: t, moment: 'transition', dur: 0.4, weight: 2, note: 'scene cut' })),
     ...moments,
@@ -73,7 +76,7 @@ export function soundDesignVideo({ video, brand, moments = [], cuts = true, endS
   // The designer's levels assume speech at about -19.5 LUFS (Kokoro narration before mastering).
   // A finished clip is usually louder, so every sound moves with it to keep the same balance.
   const srcLufs = info.hasAudio ? integratedLufs(video) : null;
-  const offset = srcLufs != null && srcLufs > -60 ? Math.max(-10, Math.min(10, srcLufs + 19.5)) : 0;
+  const offset = (srcLufs != null && srcLufs > -60 ? Math.max(-10, Math.min(10, srcLufs + 19.5)) : 0) + gain;
   const placed = design.sfx.map((x) => ({ ...x, volume: +(x.volume * Math.pow(10, offset / 20)).toFixed(3), file: path.join(MEDIA_STUDIO, x.src.replace(/^ms\//, '')) }));
   if (offset) design.sheet.unshift(`source audio at ${srcLufs.toFixed(1)} LUFS: every sound moved ${offset >= 0 ? '+' : ''}${offset.toFixed(1)} dB to keep its balance with it`);
 
@@ -82,11 +85,15 @@ export function soundDesignVideo({ video, brand, moments = [], cuts = true, endS
   if (!placed.length) { fs.copyFileSync(video, dest); return { out: dest, cuts: cutTimes, speech, sfx: [], sheet: design.sheet }; }
 
   // Mix: original audio (or silence) + each sound delayed to its start, levelled, trimmed.
-  const inputs = ['-i', video, ...placed.flatMap((p) => ['-i', p.file])];
+  // Each distinct sound file is opened once and split for every use (a long film reuses a few dozen files).
+  const files = [...new Set(placed.map((p) => p.file))];
+  const inputs = ['-i', video, ...files.flatMap((f) => ['-i', f])];
   const base = info.hasAudio ? '[0:a]aresample=48000,aformat=channel_layouts=stereo[a0]' : `anullsrc=r=48000:cl=stereo,atrim=0:${info.duration}[a0]`;
-  const chains = placed.map((p, i) => `[${i + 1}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${p.trim},${p.fadeOut ? `afade=t=out:st=${(p.trim - p.fadeOut).toFixed(3)}:d=${p.fadeOut},` : ''}volume=${p.volume},adelay=${Math.round(p.start * 1000)}|${Math.round(p.start * 1000)}[s${i}]`);
+  const uses = files.map((f) => placed.map((p, i) => (p.file === f ? i : -1)).filter((i) => i >= 0));
+  const splits = files.map((_, k) => `[${k + 1}:a]aresample=48000,aformat=channel_layouts=stereo,asplit=${uses[k].length}${uses[k].map((i) => `[u${i}]`).join('')}`);
+  const chains = placed.map((p, i) => `[u${i}]atrim=0:${p.trim},${p.fadeOut ? `afade=t=out:st=${(p.trim - p.fadeOut).toFixed(3)}:d=${p.fadeOut},` : ''}volume=${p.volume},adelay=${Math.round(p.start * 1000)}|${Math.round(p.start * 1000)}[s${i}]`);
   const mix = `[a0]${placed.map((_, i) => `[s${i}]`).join('')}amix=inputs=${placed.length + 1}:duration=first:normalize=0,aresample=192000,alimiter=limit=0.79:level=0,aresample=48000[mix]`;
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', [base, ...chains, mix].join(';'), '-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', dest], { encoding: 'utf8' });
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', [base, ...splits, ...chains, mix].join(';'), '-map', '0:v', '-map', '[mix]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', dest], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`mix failed: ${r.stderr.slice(-400)}`);
   const sheet = [`cuts: ${cutTimes.map((t) => t.toFixed(2)).join(', ') || 'none'}`, `speech: ${speech.map((s) => `${s.start.toFixed(1)}-${s.end.toFixed(1)}`).join(', ') || 'none'}`, ...design.sheet];
   // A render with no audio of its own (Opuscar, HyperFrames picture-only) gets mastered like a template render.

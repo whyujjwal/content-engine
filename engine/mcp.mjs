@@ -116,7 +116,9 @@ tool('sound_design_video', 'Sound-design ANY video (a HeyGen or lip-synced clip,
     moments: z.array(z.object({ at: z.number(), moment: z.string(), dur: z.number().optional(), weight: z.number().min(1).max(3).optional(), note: z.string().optional() })).optional(),
     cuts: z.boolean().optional().describe('Detect scene cuts (default true)'), endSting: z.boolean().optional().describe('Logo sting on the last second'),
     sfx: z.enum(['off', 'subtle', 'full']).optional().describe('Override the brand density'),
-    master: z.boolean().optional().describe('Master to -14 LUFS (default: only when the video has no audio of its own)'), out: z.string().optional(),
+    master: z.boolean().optional().describe('Master to -14 LUFS (default: only when the video has no audio of its own)'),
+    speech: z.array(z.object({ start: z.number(), end: z.number() })).optional().describe('Known speech spans (e.g. from the narration) instead of detection, when the video also has music'),
+    out: z.string().optional(),
   },
   async (a) => ok(startSoundDesign(a)));
 tool('sound_design_status', 'Status of a sound_design_video job by its output path.', { out: z.string() }, async ({ out }) => ok(soundDesignStatus(out)));
