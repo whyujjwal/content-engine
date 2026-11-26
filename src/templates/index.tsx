@@ -6,9 +6,12 @@ import { endCardStart } from '../../engine/templates.mjs';
 
 type P = { props: Record<string, any> };
 
+// Safe zones: in 9:16 the platforms cover roughly the top 12% (tabs) and bottom 20% (caption,
+// buttons) and the right edge (like/comment rail), so content sits in the middle band.
 const Frame: React.FC<{ children: React.ReactNode; pad?: number }> = ({ children, pad = 90 }) => {
-  const { u, landscape } = useBrand();
-  return <AbsoluteFill style={{ padding: `${pad * u}px ${(landscape ? pad * 2 : pad) * u}px`, justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>{children}</AbsoluteFill>;
+  const { u, landscape, portrait } = useBrand();
+  const v = portrait ? { top: 240, bottom: 340, left: pad, right: pad + 40 } : { top: pad, bottom: pad, left: landscape ? pad * 2 : pad, right: landscape ? pad * 2 : pad };
+  return <AbsoluteFill style={{ padding: `${v.top * u}px ${v.right * u}px ${v.bottom * u}px ${v.left * u}px`, justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>{children}</AbsoluteFill>;
 };
 
 // ---------- hook ----------

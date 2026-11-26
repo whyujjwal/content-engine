@@ -44,6 +44,8 @@ export const BrandSchema = z.object({
     music: z.string().optional().describe('Path inside the brand folder to a music bed'),
     musicVolume: z.number().min(0).max(1).default(0.35),
     voice: z.string().optional().describe('Kokoro voice for voiceovers, e.g. am_michael, af_heart, hf_alpha'),
+    mood: z.enum(['playful', 'premium', 'tech', 'calm', 'energetic', 'cinematic', 'organic']).optional()
+      .describe('Sound character the designer favours (else inferred from energy and light/dark).'),
   }).default({}),
   items: z.array(z.object({
     id: z.string(), name: z.string(), description: z.string().optional(),

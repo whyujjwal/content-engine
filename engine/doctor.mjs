@@ -36,6 +36,7 @@ export async function runDoctor() {
   add('media-studio', ms ? 'ok' : 'warn', ms ? MEDIA_STUDIO : `not found at ${MEDIA_STUDIO}`, ms ? undefined : 'Set MEDIA_STUDIO_ROOT; without it there is no SFX, voiceover or music');
   if (ms) {
     add('sfx-kit', fs.existsSync(path.join(SFX_KIT, 'sounds.json')) ? 'ok' : 'warn', 'template sound effects', `${MS} install sfx-kit`);
+    add('sound index', fs.existsSync(path.join(MEDIA_STUDIO, 'models', 'sound-index', 'index.json')) ? 'ok' : 'warn', 'the sound designer (template SFX, sound_design_video, find_sound)', `${MS} install sound-index   (after sfx-kit and earshot)`);
     add('earshot', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'earshot', 'bin', 'earshot')) ? 'ok' : 'warn', 'make_sfx', `${MS} install earshot`);
     add('kokoro voice', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'speech', 'bin', 'python')) ? 'ok' : 'warn', 'voiceovers', `${MS} install kokoro-tts`);
     add('musetalk lip-sync', fs.existsSync(path.join(MEDIA_STUDIO, 'envs', 'musetalk', 'bin', 'python')) ? 'ok' : 'warn', 'lipsync', `${MS} install musetalk`);

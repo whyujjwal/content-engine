@@ -27,8 +27,13 @@ When a bespoke film is the answer, still read the brand pack (`get_brand`) and a
    - `stat`: a number that counts up. Milestones, proof. Only real numbers.
    - `quote`: testimonial or founder line. Only real quotes, or clearly label it as illustrative.
 4. Formats: `vertical` (Reels/Shorts/TikTok), `portrait` 4:5 (feed), `square`, `landscape` (YouTube/site). Pick for the channel; several per item is fine.
-5. `create_content` → `preview` at 2–3 moments (opening beat, main beat, the end card in the last ~3 s), look at each image, fix with `update_content`.
-6. `render` (background) → `render_status`. Output: `output/<brand>/<id>/<format>.mp4` plus `credits.txt`.
+5. `create_content` → `preview` at 2–3 moments (opening beat, main beat, the end card in the last ~3 s), look at each image, fix with `update_content`. Options: `fps: 60` for extra-smooth motion (twice the render time); with a `voiceover`, word-timed captions are burned in (`captions: false` turns them off, `captionText` sets the wording when the spoken form differs, e.g. "Acme twenty four seven" spoken, "Acme 24/7" shown).
+6. `render` (background) → `render_status`. Output: `output/<brand>/<id>/<format>.mp4` plus `credits.txt`, `sound-design.txt` (why each sound is where it is) and `render.json` (loudness, true peak).
+7. `review <id>` before calling it done: one image of 6 frames over the waveform with every sound marked, plus checks (loudness, true peak, voiceover cut off or held, sounds masked, dead air). Fix every WARN you can.
+
+Copy limits that read well on a phone: hook 3–9 words; step titles 1–3 words; bodies under ~60 characters. A voiceover longer than the template's pacing holds the main beat on a still frame (the review warns past 1.5 s): about 2.5 words per second of the template's main beat is the budget.
+
+Safe zones: in `vertical`, the platform UI covers the top ~240 px and bottom ~340 px (and the right edge, for the like/share column). Templates keep text out of them; the corner logo sits at 150 px; captions sit in the lower third above the bottom zone. Keep bespoke work to the same.
 
 Copy limits that read well on a phone: hook 3–9 words; step titles 1–3 words; bodies under ~60 characters.
 
@@ -36,16 +41,26 @@ Copy limits that read well on a phone: hook 3–9 words; step titles 1–3 words
 
 | Need | Use | Notes |
 | --- | --- | --- |
-| Motion SFX in templates | Automatic, from **SFX Kit** | Brand `sound.sfx`: `full` / `subtle` / `off`; `style.energy` picks soft vs hard variants; `sound.sting` picks the end-card sting |
-| A specific designed sound for a moment (whoosh, pop, sting, UI click, money, data count) | `find_sfx "<what happens on screen>"` (SFX Kit, CC0) | Start the sound at moment − `sync_at`. First choice: designed, loudness-matched, documented |
-| Something SFX Kit lacks: foley, ambience bed, game sound, realistic footsteps, a texture | `make_sfx "<sound in words>"` (earshot, MIT, CPU) | Renders a new take each time. Listening/critique commands are not installed (2.2 GB, over budget) |
-| Quick procedural blip with a fixed seed | `ms sfx <preset>` | tick, pop, whoosh, ping, stamp, riser, sting |
+| Sound in templates | Automatic: the **sound designer** (below) | Brand `sound.sfx`: `full` / `subtle` / `off`; `style.energy` picks soft vs hard; `sound.mood` (else from energy/mode); `sound.sting` picks the end-card sting |
+| Sound on ANY video (HeyGen or lip-synced clip, screen recording, an edit) | `sound_design_video` → `sound_design_status` → `review file=<out>` | Detects cuts (whooshes) and speech (ducks under it); add `moments` you see in the frames; `endSting` for a logo sting. Keeps the original audio and video |
+| A sound for a moment in bespoke work | `find_sound "<what happens on screen>"` (1249 sounds: SFX Kit + earshot + sfx-synth, measured) | Filters: `moment`, `intensity`, `mood`, `dur` (length of the move). Start it at moment − `sync_at`. CLI: `ms sounds find` |
+| SFX Kit only (designed, CC0, documented) | `find_sfx` | |
+| A sound nothing in the index has | `make_sfx "<sound in words>"` (earshot, MIT, CPU) | Renders a new take each time |
 | Voiceover / narration | `voiceover` prop on any template, or `make_voiceover` | Kokoro, local. Brand `sound.voice` sets the voice (e.g. `am_michael`, `af_heart`, `hf_alpha` Hindi) |
-| Music bed | 1) the brand's `sound.music` 2) `search_openverse type=audio` 3) `make_music` | `make_music` (ACE-Step) needs 45–66 GB memory: run alone, never during renders. Disclose AI music if publishing credits |
-| Transcript / captions of a clip | `ms transcribe file` | English only |
+| Music bed | 1) the brand's `sound.music` 2) `search_openverse type=audio` 3) `make_music` | `make_music` (ACE-Step) needs 45–66 GB memory: run alone, never during renders. Disclose AI music if publishing credits. A brand with no bed and no voiceover leaves dead air between hits: the review flags it |
+| Transcript / word timings | `ms transcribe [--json] file` | English only; templates use it for captions |
 | Make a person say a new line | `make_voiceover` then `lipsync` (section 4) | MuseTalk; never on a real person without their consent |
 
-The engine normalises every render to −14 LUFS (social loudness).
+**How the sound designer places sounds** (engine/sound-design.mjs, over media-studio's sound index):
+
+1. Every template cue is a typed on-screen moment (`text-in`, `slide`, `count-up`, `number-land`, `list-step`, `logo-sting`, ...).
+2. Palette: one family of sounds per moment per video, chosen by the brand's mood and energy; repeats rotate through close siblings (seeded, so a re-render sounds the same).
+3. Sync: each sound starts at moment − its `sync_at`, so its designed hit (or a riser's end) lands on the frame.
+4. Fit: moves get a sound whose length fits the move; a count-up sounds like a count-up and is trimmed to stop as the number lands.
+5. Priority: cues within 0.12 s of a stronger one drop; a riser owns its span; at most 4 sounds a second (`full`) or 2 (`subtle`, which also keeps only structural cues). Under narration, minor hits are left out.
+6. Level: each sound is matched from its measured loudness (loudest 150 ms, K-weighted LUFS) to a target by role and intensity; ducked under narration. The voiceover ends as the logo lands, so the sting gets a clean pause.
+7. Music ducks under narration and dips around the sting.
+8. Master: −14 LUFS integrated, −1.5 dBTP (two-pass, linear). A sparse mix that cannot get there without more than 4 dB of limiting stays quieter (the review says why).
 
 ## 4. Images and footage
 
@@ -76,7 +91,7 @@ Save a playbook whenever you learn something that should change future pieces (w
 ## 6. Extending the engine (code)
 
 - **New template**: `src/templates/index.tsx` (component; use `useBrand()` for colours/fonts/`u` scale and the kit in `src/components/kit.tsx`), an entry in `engine/templates.mjs` (zod props, duration, cue moments), and the id in `COMPONENTS`. Run `npm run typecheck`, then preview it with two brands (one light, one dark) in two formats.
-- **New cue moment**: map it in `engine/sfx.mjs`.
+- **New cue moment**: use a moment from `ms sounds moments`; give it a role (priority, target level) in `engine/sound-design.mjs`.
 - **New media source**: add functions in `engine/media.mjs`, a tool in `engine/mcp.mjs`, and a row in this guide.
 - **New audio/video model**: install it in media-studio by its rules (licence evidence, disk budget, `ms` wiring), never inside this repo.
 - Studio for hand-tweaking: `npm run studio` (opens every template with a demo brand; paste real props from `data/content.json`).
@@ -84,6 +99,6 @@ Save a playbook whenever you learn something that should change future pieces (w
 ## 7. Rules
 
 - Brand truth comes from the pack and its notes. If a claim is not there, ask or leave it out.
-- Look at previews before rendering; look at a frame of the final video before calling it done.
+- Look at previews before rendering; run `review` on the final video (and fix its warnings) before calling it done.
 - Credits: keep `credits.txt` with the video; CC BY media needs its attribution where the video is posted.
 - Nothing here posts or publishes anywhere. Uploading to a platform is the owner's step.

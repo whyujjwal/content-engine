@@ -17,7 +17,9 @@ export type Brand = {
 
 export type EngineProps = {
   brand: Brand; template: string; props: Record<string, any>; format: string;
-  assetBase?: string; sfx: { src: string; start: number; volume: number; id: string }[]; voiceover?: string;
+  assetBase?: string; sfx: { src: string; start: number; volume: number; id: string; trim?: number; fadeOut?: number }[]; voiceover?: string;
+  musicDucks?: { at: number; dur: number; db: number }[];
+  captions?: { text: string; start: number; end: number }[]; captionsUntil?: number; fps?: number;
 };
 
 type Ctx = { brand: Brand; asset: (p?: string) => string | undefined; display: string; body: string; u: number; portrait: boolean; landscape: boolean; speed: number };

@@ -25,8 +25,55 @@ export async function voiceover(text, { voice, out, speed } = {}) {
   return file;
 }
 
+/** Word timings of a speech file: [{text, start, end}] (Parakeet via ms transcribe --json). */
+export async function transcribeWords(file) {
+  const out = await ms(['transcribe', '--json', file]);
+  const json = out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1);
+  return JSON.parse(json).words ?? [];
+}
+
+/**
+ * Caption words: the script's own words (correct spelling) laid onto the recogniser's timeline.
+ * Each script word is placed by its character position, mapped through the recognised words'
+ * character positions to time, so a misheard word still gets the right moment.
+ */
+export function alignScript(script, asr) {
+  const sw = script.split(/\s+/).filter(Boolean);
+  if (!asr.length || !sw.length) return [];
+  const asrChars = asr.map((w) => w.text.length + 1);
+  const totalA = asrChars.reduce((a, b) => a + b, 0);
+  const at = (frac) => { // char fraction -> time on the ASR timeline
+    let pos = frac * totalA;
+    for (let i = 0; i < asr.length; i++) {
+      if (pos <= asrChars[i]) return asr[i].start + (asr[i].end - asr[i].start) * Math.min(1, pos / asrChars[i]);
+      pos -= asrChars[i];
+    }
+    return asr.at(-1).end;
+  };
+  const totalS = sw.reduce((a, w) => a + w.length + 1, 0);
+  let c = 0;
+  return sw.map((w) => {
+    const start = at(c / totalS); c += w.length + 1;
+    return { text: w, start: +start.toFixed(3), end: +at((c - 1) / totalS).toFixed(3) };
+  });
+}
+
 export async function findSfx(query, n = 8) {
   return JSON.parse(await ms(['sfxkit', 'find', query, '--n', String(n), '--json']));
+}
+
+/**
+ * Search every sound the toolkit has (SFX Kit + earshot + sfx-synth: ms sounds) by on-screen
+ * moment. Each result has its path, sync point, intensity, character, moods and what it suits.
+ */
+export async function findSound(query, { moment, intensity, mood, dur, n = 8 } = {}) {
+  const args = ['sounds', 'find', query, '--n', String(n), '--json'];
+  if (moment) args.push('--moment', moment);
+  if (intensity) args.push('--intensity', intensity);
+  if (mood) args.push('--mood', mood);
+  if (dur) args.push('--dur', String(dur));
+  const out = await ms(args);
+  return JSON.parse(out.slice(out.indexOf('['), out.lastIndexOf(']') + 1));
 }
 
 export async function makeSfx(description, { out } = {}) {

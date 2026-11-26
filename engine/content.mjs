@@ -17,6 +17,7 @@ export const ContentInput = z.object({
   template: z.string().describe('Template id (list_templates)'),
   props: z.record(z.any()).describe("The template's props"),
   formats: z.array(z.enum(Object.keys(FORMATS))).default(['vertical']),
+  fps: z.union([z.literal(30), z.literal(60)]).default(30).describe('60 for extra-smooth motion (renders take about twice as long)'),
   title: z.string().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Planned publish date'),
   notes: z.string().optional(),
@@ -42,7 +43,7 @@ export function createContent(input) {
   const props = validateProps(c.brand, c.template, c.props);
   const now = new Date().toISOString();
   const item = {
-    id: `${today()}-${c.brand}-${shortId()}`, brand: c.brand, template: c.template, props, formats: c.formats,
+    id: `${today()}-${c.brand}-${shortId()}`, brand: c.brand, template: c.template, props, formats: c.formats, fps: c.fps,
     title: c.title ?? (props.hook || props.title || props.label || props.quote || c.template).slice(0, 60),
     date: c.date, notes: c.notes, status: 'draft', outputs: {}, createdAt: now, updatedAt: now,
   };

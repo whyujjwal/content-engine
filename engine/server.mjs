@@ -4,10 +4,11 @@
 //   /<library path>      -> library/
 //   /work/<path>         -> .work/
 //   /sfx-kit/<path>      -> media-studio/models/sfx-kit/
+//   /ms/models/<path>    -> media-studio/models/ (sound index, rendered takes)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { LIBRARY, WORK, SFX_KIT } from './util.mjs';
+import { LIBRARY, WORK, SFX_KIT, MEDIA_STUDIO } from './util.mjs';
 
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
   '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.webm': 'video/webm',
@@ -15,7 +16,10 @@ const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'
 
 function resolve(urlPath) {
   const p = decodeURIComponent(urlPath.split('?')[0]).replace(/^\/+/, '');
-  const [base, rel] = p.startsWith('work/') ? [WORK, p.slice(5)] : p.startsWith('sfx-kit/') ? [SFX_KIT, p.slice(8)] : [LIBRARY, p];
+  const [base, rel] = p.startsWith('work/') ? [WORK, p.slice(5)]
+    : p.startsWith('sfx-kit/') ? [SFX_KIT, p.slice(8)]
+    : p.startsWith('ms/models/') ? [path.join(MEDIA_STUDIO, 'models'), p.slice(10)]
+    : [LIBRARY, p];
   const abs = path.resolve(base, rel);
   return abs.startsWith(base + path.sep) ? abs : null;
 }

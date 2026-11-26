@@ -5,7 +5,7 @@ description: Use for any brand content or social video work for any brand - reel
 
 # content-engine
 
-The one place brand video content is made. Brands are packs (colours, fonts, logo, voice, sound, items); templates hold no brand; the library also holds inspirations (references to learn from) and playbooks (know-how). Audio comes from media-studio (SFX Kit, earshot, Kokoro, ACE-Step).
+The one place brand video content is made. Brands are packs (colours, fonts, logo, voice, sound, items); templates hold no brand; the library also holds inspirations (references to learn from) and playbooks (know-how). Audio comes from media-studio (a sound index over SFX Kit and earshot, Kokoro, Parakeet, ACE-Step); the engine's sound designer places it.
 
 ## Start here
 
@@ -14,7 +14,9 @@ The one place brand video content is made. Brands are packs (colours, fonts, log
 
 ## The loop
 
-`get_brand` → relevant `list_playbooks`/`get_playbook` and `list_inspirations` → `create_content` → `preview` at the opening beat, main beat and end card (look at each image) → `update_content` → `render` → `render_status` → look at a frame of the MP4 before saying it is done.
+`get_brand` → relevant `list_playbooks`/`get_playbook` and `list_inspirations` → `create_content` → `preview` at the opening beat, main beat and end card (look at each image) → `update_content` → `render` → `render_status` → `review` (look at the image, read the checks, fix every WARN you can) before saying it is done.
+
+For a video that did not come from a template (a HeyGen or lip-synced clip, a recording): `sound_design_video` → `sound_design_status` → `review` with `file`.
 
 ## Adding things
 

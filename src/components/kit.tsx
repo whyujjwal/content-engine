@@ -106,5 +106,43 @@ export const Corner: React.FC<{ until: number }> = ({ until }) => {
   const { u } = useBrand();
   const t = useT();
   const o = fade(t, 0.1, 0.5) * (1 - fade(t, until - 0.4, until));
-  return <div style={{ position: 'absolute', top: 70 * u, left: 80 * u, opacity: o }}><Logo height={84} /></div>;
+  const { portrait } = useBrand();
+  // Vertical: below the platforms' top bar (status + "Reels"/"Following" tabs).
+  return <div style={{ position: 'absolute', top: (portrait ? 150 : 70) * u, left: 80 * u, opacity: o }}><Logo height={84} /></div>;
+};
+
+/**
+ * Word-timed captions of the voiceover: short phrases (≤3 words / ≤20 chars), the spoken word
+ * lit in the brand colour, placed in the platform-safe lower third (above Reels/TikTok UI).
+ */
+export const Captions: React.FC<{ words: { text: string; start: number; end: number }[]; until: number }> = ({ words, until }) => {
+  const { brand, display, u, portrait, landscape } = useBrand();
+  const t = useT();
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  if (t >= until - 0.05) return null;
+  const phrases: { text: string; start: number; end: number }[][] = [];
+  for (const w of words) {
+    const cur = phrases.at(-1);
+    const len = cur ? cur.reduce((a, x) => a + x.text.length + 1, 0) : 0;
+    const gap = cur ? w.start - cur.at(-1)!.end : 0;
+    if (!cur || cur.length >= 3 || len + w.text.length > 20 || gap > 0.45 || /[.!?]$/.test(cur.at(-1)!.text)) phrases.push([w]);
+    else cur.push(w);
+  }
+  const i = phrases.findIndex((p, k) => t >= p[0].start - 0.05 && t < (phrases[k + 1]?.[0].start ?? p.at(-1)!.end + 0.6) - 0.05);
+  if (i < 0) return null;
+  const p = phrases[i];
+  const s = spring({ frame: frame - Math.round((p[0].start - 0.05) * fps), fps, config: { damping: 14, stiffness: 220 } });
+  const size = (landscape ? 58 : 70) * u;
+  const hi = brand.gradient ? { background: brand.gradient, WebkitBackgroundClip: 'text', color: 'transparent' } : { color: brand.colors.primary };
+  return (
+    <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: (portrait ? 430 : landscape ? 110 : 170) * u, pointerEvents: 'none' }}>
+      <div style={{ transform: `scale(${0.85 + 0.15 * s}) translateY(${(1 - s) * 18 * u}px)`, opacity: s, background: brand.style.mode === 'dark' ? 'rgba(10,10,15,0.72)' : 'rgba(255,255,255,0.86)', borderRadius: 18 * u, padding: `${14 * u}px ${30 * u}px`, display: 'flex', gap: `0 ${size * 0.28}px`, maxWidth: '86%', flexWrap: 'wrap', justifyContent: 'center', boxShadow: `0 ${8 * u}px ${30 * u}px rgba(0,0,0,0.12)` }}>
+        {p.map((w, k) => {
+          const on = t >= w.start - 0.03 && t < w.end + 0.08;
+          return <span key={k} style={{ fontFamily: display, fontWeight: 800, fontSize: size, lineHeight: 1.1, letterSpacing: '-0.01em', ...(on ? hi : { color: brand.colors.text }) }}>{w.text}</span>;
+        })}
+      </div>
+    </AbsoluteFill>
+  );
 };

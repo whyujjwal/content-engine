@@ -14,8 +14,10 @@ import { addInspiration, listInspirations, getInspiration, InspirationInput, add
 import { templateInfo, FORMATS } from './templates.mjs';
 import { createContent, listContent, getContent, updateContent, deleteContent, startRender, ContentInput } from './content.mjs';
 import { renderPreview } from './render.mjs';
-import { voiceover, findSfx, makeSfx, makeMusic, searchOpenverse, downloadOpenverse, startLipsync, lipsyncStatus } from './media.mjs';
+import { voiceover, findSfx, findSound, makeSfx, makeMusic, searchOpenverse, downloadOpenverse, startLipsync, lipsyncStatus } from './media.mjs';
 import { runDoctor, formatDoctor } from './doctor.mjs';
+import { reviewRender, reviewVideo } from './review.mjs';
+import { startSoundDesign, soundDesignStatus, soundDesignInfo } from './auto-sound.mjs';
 
 const server = new McpServer(
   { name: 'content-engine', version: '0.2.0' },
@@ -23,7 +25,7 @@ const server = new McpServer(
     instructions: [
       'Brand-independent video content engine (Remotion templates + brand packs + a library of inspirations and playbooks + local audio tools).',
       'Call `guide` once per session before making content: it says which tool, template, playbook or audio source to use for what.',
-      'Typical flow: get_brand → (list_playbooks / list_inspirations) → create_content → preview (look at the PNG) → update_content → render → render_status.',
+      'Typical flow: get_brand → (list_playbooks / list_inspirations) → create_content → preview (look at the PNG) → update_content → render → render_status → review (always, before calling it done).',
     ].join(' '),
   },
 );
@@ -74,7 +76,7 @@ tool('list_media', 'Stock media already downloaded into library/media (with lice
 
 // ---------- templates and content ----------
 tool('list_templates', 'Templates with their props, what each is best for, and an example.', {}, async () => ok(templateInfo()));
-tool('create_content', 'Create a content item (brand + template + props + formats). Validates props. Then call preview to look at it.', ContentInput.shape,
+tool('create_content', 'Create a content item (brand + template + props + formats). Validates props. Then call preview to look at it. Optional: fps 60 for extra-smooth motion; with a `voiceover` prop, word-timed captions are burned in (props.captions false turns them off; props.captionText sets the caption wording when it differs from what is spoken, e.g. a brand name spelled out for the voice). Sound effects are placed automatically by the sound designer from the template\'s moments and the brand\'s mood.', ContentInput.shape,
   async (input) => ok(createContent(input)));
 tool('list_content', 'List content items, optionally by brand or status (draft, rendering, ready, failed).', { brand: z.string().optional(), status: z.string().optional() }, async (a) => ok(listContent(a)));
 tool('get_content', 'One content item with status and output paths.', { id: z.string() }, async ({ id }) => ok(getContent(id)));
@@ -94,10 +96,29 @@ tool('render_status', 'Status, progress %, outputs or error of a render.', { id:
   const c = getContent(id);
   return ok({ id, status: c.status, progress: c.progress, outputs: c.outputs, error: c.error, log: c.renderLog });
 });
+const reviewResult = (r) => ({ content: [{ type: 'image', data: fs.readFileSync(r.image).toString('base64'), mimeType: 'image/png' }, { type: 'text', text: r.text }] });
+tool('review', 'ALWAYS run before calling a video done. Returns one image (6 frames over the waveform, every placed sound marked) plus checks: loudness (-14 LUFS), true peak, voiceover cut off or held, sounds masked or buried, dead air; and the sound sheet explaining every sound. Give `id` for a rendered content item, or `file` for any video (e.g. a sound_design_video output). Look at the frames for safe zones and captions.',
+  { id: z.string().optional(), format: z.enum(Object.keys(FORMATS)).optional(), file: z.string().optional() },
+  async ({ id, format, file }) => {
+    if (!id && !file) throw new Error('give id or file');
+    return reviewResult(file ? reviewVideo(file, { ...(soundDesignInfo(file) ?? {}) }) : reviewRender(id, { format }));
+  });
 
 // ---------- audio and media sources ----------
 tool('find_sfx', 'Search SFX Kit (320 designed CC0 sounds with sync points) by what happens on screen. Start a sound at moment - sync_at.', { query: z.string(), n: z.number().optional() },
   async ({ query, n }) => ok(await findSfx(query, n)));
+tool('find_sound', 'Search every sound the toolkit has (1249: SFX Kit + earshot + sfx-synth, measured and classified) by what happens on screen. Moments: text-in, element-out, slide, transition, impact, title-slam, logo-sting, build-up, count-up, number-land, list-step, highlight, click, ... Start a sound at (moment - sync_at). Templates do this for you; use it for bespoke edits.',
+  { query: z.string(), moment: z.string().optional(), intensity: z.enum(['soft', 'medium', 'hard']).optional(), mood: z.string().optional(), dur: z.number().optional().describe('Length of the on-screen move in seconds'), n: z.number().optional() },
+  async ({ query, ...o }) => ok(await findSound(query, o)));
+tool('sound_design_video', 'Sound-design ANY video (a HeyGen or lip-synced clip, a screen recording, an edit): detects scene cuts and speech, places sounds on the cuts plus any moments you give (look at frames first to find them), ducks under speech, keeps the original audio, copies the video. Runs detached; poll sound_design_status, then review with file=<out>.',
+  {
+    video: z.string(), brand: z.string().optional().describe('Brand id for mood, energy and sting'),
+    moments: z.array(z.object({ at: z.number(), moment: z.string(), dur: z.number().optional(), weight: z.number().min(1).max(3).optional(), note: z.string().optional() })).optional(),
+    cuts: z.boolean().optional().describe('Detect scene cuts (default true)'), endSting: z.boolean().optional().describe('Logo sting on the last second'),
+    sfx: z.enum(['off', 'subtle', 'full']).optional().describe('Override the brand density'), out: z.string().optional(),
+  },
+  async (a) => ok(startSoundDesign(a)));
+tool('sound_design_status', 'Status of a sound_design_video job by its output path.', { out: z.string() }, async ({ out }) => ok(soundDesignStatus(out)));
 tool('make_sfx', 'Render a sound effect from words with earshot (922 designs: UI, foley, ambience, game, film). Use when SFX Kit has nothing that fits.', { description: z.string(), out: z.string().optional() },
   async (a) => ok(await makeSfx(a.description, { out: a.out })));
 tool('make_voiceover', 'Speak text with Kokoro (local). Voices like af_heart, am_michael, bf_emma, hf_alpha (Hindi). Returns the wav path.', { text: z.string(), voice: z.string().optional(), speed: z.number().optional(), out: z.string().optional() },

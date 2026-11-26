@@ -11,7 +11,9 @@ claude: reads the brand, its playbooks and inspirations → writes copy in the b
 ## What you get
 
 - **Brand packs**: colours, fonts (Google Fonts or your files), logo, voice (tone, do/don't, example lines), sound (SFX intensity, end-card sting, music bed, narrator voice) and items (products/features with images). Add one with `/content-engine:brand`.
-- **Templates**: `hook`, `spotlight`, `steps`, `stat`, `quote`, each in `vertical` 9:16, `portrait` 4:5, `square` and `landscape` 16:9. Each ends on the brand's end card, places [SFX Kit](https://github.com/wyzowl/sfx-kit) sounds on its cue points, mixes the music bed and an optional voiceover, and is normalised to −14 LUFS.
+- **Templates**: `hook`, `spotlight`, `steps`, `stat`, `quote`, each in `vertical` 9:16, `portrait` 4:5, `square` and `landscape` 16:9. Each ends on the brand's end card and mixes the music bed and an optional voiceover with word-timed captions. Text stays out of the platforms' UI zones; 30 or 60 fps; masters at CRF 16, BT.709, AAC 320k, −14 LUFS.
+- **A sound designer**: every template moment (a word lands, a number counts up, the logo appears) gets a sound chosen from 1249 measured sounds ([SFX Kit](https://github.com/wyzowl/sfx-kit) + earshot) by the brand's mood and energy, synced to its designed hit, fitted to the move, levelled and ducked under narration, with a written cue sheet explaining each choice. `sound_design_video` does the same for any video: it finds the cuts and speech in a clip and mixes sounds under the original audio.
+- **Review**: one image of the frames over the waveform with every sound marked, plus checks for loudness, true peak, cut-off voiceover, masked sounds and dead air.
 - **An open library**: inspirations (references with what to take and what to avoid) and playbooks (know-how with a "when to use" line) that every future session reads.
 - **Media sources**: [Openverse](https://openverse.org) search and download with licence sidecars and automatic credits; [earshot](https://github.com/Leonxlnx/earshot) sound effects from words; Kokoro voiceovers; ACE-Step music; MuseTalk lip-sync to re-voice a presenter clip.
 - **GUIDE.md**: the routing table Claude reads first (what to use where).
@@ -64,6 +66,8 @@ node engine/cli.mjs templates
 node engine/cli.mjs create acme-coffee hook '{"hook":"Your 3 pm meeting called. It wants a *cortado*."}' --formats vertical,portrait
 node engine/cli.mjs preview <id> --at 1.5
 node engine/cli.mjs render <id>
+node engine/cli.mjs review <id>                      # contact sheet + checks
+node engine/cli.mjs sound-design clip.mp4 --brand acme-coffee --end-sting
 npm run studio        # Remotion Studio with every template and a demo brand
 npm run doctor        # setup check
 npm test              # MCP end-to-end test (uses the starter library)
